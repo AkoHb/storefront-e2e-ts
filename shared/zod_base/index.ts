@@ -12,9 +12,9 @@ export const get_schema = {
                 /^[A-Za-z0-9-_]+\.[A-Za-z0-9-_]+\.[A-Za-z0-9-_]*$/,
                 "Invalid JWT format",
             ),
-    url: () => get_schema.string().url(),
-    uuid: () => z.string().uuid("Invalid UUID format"),
-    email: () => get_schema.string().email(),
+    url: () => z.url("Invalid url"),
+    uuid: () => z.uuid("Invalid UUID format"),
+    email: () => z.email("Invalid Email"),
     string: () =>
         z
             .string()
@@ -26,7 +26,7 @@ export const get_schema = {
             .string()
             .min(8, "Password must be at least 8 chars")
             .max(128, "Password is too long"),
-    date_iso8601: () => get_schema.string().datetime({ offset: true }),
+    date_iso8601: () => z.iso.datetime({ offset: true }),
     currency_iso: () =>
         z
             .string()
