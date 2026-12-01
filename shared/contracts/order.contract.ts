@@ -1,27 +1,77 @@
-// shared/contracts/order.contract.ts
-import { z } from 'zod';
+import { z } from "zod";
+import { get_schema } from "../zod_base";
+import {
+    createApiEnvelopeSchema,
+    createPaginatedDataSchema,
+} from "./common.contract";
 
-// Единые лимиты, чтобы фронт, бэк и тесты брали цифры из одного места
-export const ORDER_LIMITS = {
-  PROMO_CODE_MIN: 3,
-  PROMO_CODE_MAX: 16,
-  COMMENT_MAX_LENGTH: 250,
-  MAX_ITEMS_PER_ORDER: 20,
-} as const;
+let orderSchema = get_schema.order_status();
 
-// Единая схема запроса на создание заказа
+// Order item
+export const OrderItemSchema = z
+    .object({
+        productId: get_schema.id(),
+        title: get_schema.string(),
+        quantity: get_schema.pos_int().min(1, "Quantity must be at least 1"),
+        unitPrice: get_schema.price(),
+    })
+    .strict();
+
+// Delivery details
+export const ShippingAddressSchema = z
+    .object({
+        country: get_schema.string(),
+        city: get_schema.string(),
+        street: get_schema.string(),
+        zipCode: get_schema.string(),
+    })
+    .strict();
+
+// POST /api/orders
 export const CreateOrderRequestSchema = z
-  .object({
-    productId: z.string().min(1),
-    quantity: z.number().int().min(1).max(ORDER_LIMITS.MAX_ITEMS_PER_ORDER),
-    promoCode: z
-      .string()
-      .min(ORDER_LIMITS.PROMO_CODE_MIN)
-      .max(ORDER_LIMITS.PROMO_CODE_MAX)
-      .optional(),
-    comment: z.string().max(ORDER_LIMITS.COMMENT_MAX_LENGTH).optional(),
-  })
-  .strict(); // молча режет любые лишние/опечатанные поля
+    .object({
+        items: z
+            .array(
+                z
+                    .object({
+                        productId: get_schema.id(),
+                        quantity: get_schema.pos_int().min(1),
+                    })
+                    .strict(),
+            )
+            .min(1, "Order must contain at least 1 item"),
+        currency: get_schema.currency_iso(),
+        shippingAddress: ShippingAddressSchema,
+        promoCode: get_schema.string().optional(),
+    })
+    .strict();
 
-// Автоматически выводим TS-тип для фронта, бэка и тестов
+// Order
+export const OrderSchema = z
+    .object({
+        id: get_schema.id(),
+        userId: get_schema.id(),
+        status: orderSchema,
+        items: z.array(OrderItemSchema).min(1),
+        totalAmount: get_schema.price(),
+        currency: get_schema.currency_iso(),
+        shippingAddress: ShippingAddressSchema,
+        createdAt: get_schema.date_iso8601(),
+        updatedAt: get_schema.date_iso8601(),
+    })
+    .strict();
+
+// API Contracts
+export const OrderResponseSchema = createApiEnvelopeSchema(OrderSchema);
+export const OrderListResponseSchema = createApiEnvelopeSchema(
+    createPaginatedDataSchema(OrderSchema),
+);
+
+// Fabrics and Page Objects types
+export type OrderStatus = z.infer<typeof orderSchema>;
+export type OrderItem = z.infer<typeof OrderItemSchema>;
+export type ShippingAddress = z.infer<typeof ShippingAddressSchema>;
 export type CreateOrderRequest = z.infer<typeof CreateOrderRequestSchema>;
+export type Order = z.infer<typeof OrderSchema>;
+export type OrderResponse = z.infer<typeof OrderResponseSchema>;
+export type OrderListResponse = z.infer<typeof OrderListResponseSchema>;

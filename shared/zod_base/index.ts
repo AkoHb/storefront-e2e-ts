@@ -21,6 +21,11 @@ export const get_schema = {
             .trim()
             .min(1, "String can not be empty.")
             .max(400 * 1000, "String can not be longer than 400_000 chars."),
+    password: () =>
+        z
+            .string()
+            .min(8, "Password must be at least 8 chars")
+            .max(128, "Password is too long"),
     date_iso8601: () => get_schema.string().datetime({ offset: true }),
     currency_iso: () =>
         z
@@ -52,7 +57,21 @@ export const get_schema = {
             .number()
             .min(0, "Number value less than zero")
             .max(NUMBER_ABS_LIM, "Number value greater than 2**32 - 1"),
-
+    //
+    user_role: () =>
+        z.enum(["customer", "admin", "manager"], {
+            message: "Unsupported user role.",
+        }),
+    order_status: () =>
+        z.enum([
+            "PENDING",
+            "PAID",
+            "PROCESSING",
+            "SHIPPED",
+            "DELIVERED",
+            "CANCELLED",
+        ]),
+    //
     headers: () =>
         z
             .record(
